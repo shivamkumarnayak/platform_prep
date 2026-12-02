@@ -4,6 +4,7 @@ import 'package:prepmock/screens/model/exam.dart';
 import 'package:prepmock/screens/model/models.dart';
 import 'package:prepmock/services/data.dart';
 import 'package:prepmock/utils/theme.dart';
+import 'package:prepmock/widgets/confirm_dialog.dart';
 import 'package:prepmock/widgets/skeleton.dart';
 import 'result_screen.dart';
 import 'test_screen.dart';
@@ -696,10 +697,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       tooltip: 'Delete',
                       icon: Icon(Icons.delete_outline,
                           color: GalleryThemeData.inActiveColor),
-                      onPressed: () async {
-                        await Store.remove(a.id);
-                        await _refresh();
-                      },
+                      onPressed: () => _confirmDeleteAttempt(a),
                     ),
                   ],
                 ),
@@ -712,40 +710,26 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _confirmClear() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('Delete all attempts?', style: _t(18, FontWeight.w700)),
-        content: Text('This cannot be undone.',
-            style: _t(13, FontWeight.w500, GalleryThemeData.subtitleColor)),
-        actions: [
-          TextButton(
-            style: TextButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                foregroundColor: GalleryThemeData.subtitleColor),
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: _t(14, FontWeight.w600)),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: GalleryThemeData.redColor,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30)),
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Delete', style: _t(14, FontWeight.w700, Colors.white)),
-          ),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Delete all attempts?',
+      message: 'This cannot be undone.',
     );
-    if (ok == true) {
-      await Store.clear();
-      await _refresh();
-    }
+    if (!ok || !mounted) return;
+    await Store.clear();
+    await _refresh();
+  }
+
+  Future<void> _confirmDeleteAttempt(Attempt a) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Delete this attempt?',
+      message:
+          '${a.title} (${fmtDate(a.time)}) will be removed. This cannot be undone.',
+    );
+    if (!ok || !mounted) return;
+    await Store.remove(a.id);
+    await _refresh();
   }
 
   // -------------------------------------------------------------- helpers
